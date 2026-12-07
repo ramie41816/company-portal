@@ -314,4 +314,6 @@
             @endif
         </div>
     </div>
+
+    @include('partials.status-history', ['model' => $schedule])
 @endsection

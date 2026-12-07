@@ -11,7 +11,7 @@
     <div class="card border-0 shadow-sm mb-4" style="background: var(--card); border-radius: 0.75rem;">
         <div class="card-body">
             <form action="{{ route('users.archives') }}" method="GET" class="row g-3 align-items-end">
-                <div class="col-12 col-md-7">
+                <div class="col-12 col-md">
                     <label class="form-label small fw-semibold text-muted">Search keyword</label>
                     <div class="input-group">
                         <span class="input-group-text bg-transparent border-end-0"><i class="bi bi-search"></i></span>
@@ -20,21 +20,21 @@
                     </div>
                 </div>
                 <div class="col-12 col-md-4">
-                    <label class="form-label small fw-semibold text-muted">Access Level</label>
-                    <select name="access_level" class="form-select">
-                        <option value="">All Access Levels</option>
-                        <option value="admin" {{ ($accessLevel ?? '') == 'admin' ? 'selected' : '' }}>Admin</option>
-                        <option value="manager" {{ ($accessLevel ?? '') == 'manager' ? 'selected' : '' }}>Manager</option>
-                        <option value="staff" {{ ($accessLevel ?? '') == 'staff' ? 'selected' : '' }}>Staff</option>
+                    <label class="form-label small fw-semibold text-muted">Role</label>
+                    <select name="role" class="form-select">
+                        <option value="">All Roles</option>
+                        @foreach ($roles as $option)
+                            <option value="{{ $option->name }}" @selected(($role ?? '') === $option->name)>{{ $option->display_name }}</option>
+                        @endforeach
                     </select>
                 </div>
-                <div class="col-12 col-md-1 d-grid">
-                    <button type="submit" class="btn btn-primary" title="Filter">
-                        <i class="bi bi-filter"></i> Filter
+                <div class="col-12 col-md-auto d-flex justify-content-end">
+                    <button type="submit" class="btn btn-primary btn-filter">
+                        <i class="bi bi-funnel"></i> Filter
                     </button>
                 </div>
             </form>
-            @if (request()->anyFilled(['search', 'access_level']))
+            @if (request()->anyFilled(['search', 'role']))
                 <div class="mt-2">
                     <a href="{{ route('users.archives') }}" class="small text-decoration-none text-danger">
                         <i class="bi bi-x-circle me-1"></i> Clear filters
@@ -63,8 +63,11 @@
                             <td class="fw-semibold text-brand">{{ $user->userInfo?->full_name ?? '—' }}</td>
                             <td class="text-muted text-truncate" style="max-width: 150px;">{{ $user->email }}</td>
                             <td class="d-none d-md-table-cell">
-                                <span class="badge bg-secondary"
-                                    style="font-size: 0.7rem;">{{ ucfirst($user->access_level) }}</span>
+                                @forelse ($user->roles as $userRole)
+                                    <span class="badge bg-secondary" style="font-size: 0.7rem;">{{ $userRole->display_name }}</span>
+                                @empty
+                                    <span class="badge bg-secondary" style="font-size: 0.7rem;">No Role</span>
+                                @endforelse
                             </td>
                             <td>
                                 <span class="badge bg-danger" style="font-size: 0.7rem;">Archived</span>

@@ -2,17 +2,24 @@
 
 @section('user_content')
     <div
-        class="page-head mb-4 d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3">
+        class="page-head d-flex flex-column flex-lg-row justify-content-between align-items-stretch align-items-lg-center gap-3 mb-4">
         <div>
             <h2 class="mb-1"><i class="bi bi-people"></i> User Management</h2>
             <div class="sub">View and manage system users, profiles, and access levels in one place.</div>
+        </div>
+        <div class="d-flex flex-column flex-sm-row align-items-center gap-2">
+            @if (auth()->user()->hasPermission('users.add'))
+                <a href="{{ route('users.create') }}" class="btn btn-primary btn-sm w-100 w-sm-auto text-nowrap">
+                    <i class="bi bi-person-plus me-1"></i> Add User
+                </a>
+            @endif
         </div>
     </div>
 
     <div class="card border-0 shadow-sm mb-4" style="background: var(--card); border-radius: 0.75rem;">
         <div class="card-body">
             <form action="{{ route('users.index') }}" method="GET" class="row g-3 align-items-end">
-                <div class="col-12 col-md-4">
+                <div class="col-12 col-md">
                     <label class="form-label small fw-semibold text-muted">Search keyword</label>
                     <div class="input-group">
                         <span class="input-group-text bg-transparent border-end-0"><i class="bi bi-search"></i></span>
@@ -20,7 +27,7 @@
                             placeholder="Name, email...">
                     </div>
                 </div>
-                <div class="col-12 col-md-3">
+                <div class="col-12 col-sm-6 col-md-3">
                     <label class="form-label small fw-semibold text-muted">Status</label>
                     <select name="status" class="form-select">
                         <option value="">All Statuses</option>
@@ -28,22 +35,22 @@
                         <option value="inactive" {{ ($status ?? '') == 'inactive' ? 'selected' : '' }}>Inactive</option>
                     </select>
                 </div>
-                <div class="col-12 col-md-4">
-                    <label class="form-label small fw-semibold text-muted">Access Level</label>
-                    <select name="access_level" class="form-select">
-                        <option value="">All Access Levels</option>
-                        <option value="admin" {{ ($accessLevel ?? '') == 'admin' ? 'selected' : '' }}>Admin</option>
-                        <option value="manager" {{ ($accessLevel ?? '') == 'manager' ? 'selected' : '' }}>Manager</option>
-                        <option value="staff" {{ ($accessLevel ?? '') == 'staff' ? 'selected' : '' }}>Staff</option>
+                <div class="col-12 col-sm-6 col-md-3">
+                    <label class="form-label small fw-semibold text-muted">Role</label>
+                    <select name="role" class="form-select">
+                        <option value="">All Roles</option>
+                        @foreach ($roles as $option)
+                            <option value="{{ $option->name }}" @selected(($role ?? '') === $option->name)>{{ $option->display_name }}</option>
+                        @endforeach
                     </select>
                 </div>
-                <div class="col-12 col-md-1 d-grid">
-                    <button type="submit" class="btn btn-primary" title="Filter">
-                        <i class="bi bi-filter"></i> Filter
+                <div class="col-12 col-md-auto d-flex justify-content-end">
+                    <button type="submit" class="btn btn-primary btn-filter">
+                        <i class="bi bi-funnel"></i> Filter
                     </button>
                 </div>
             </form>
-            @if (request()->anyFilled(['search', 'status', 'access_level']))
+            @if (request()->anyFilled(['search', 'status', 'role']))
                 <div class="mt-2">
                     <a href="{{ route('users.index') }}" class="small text-decoration-none text-danger">
                         <i class="bi bi-x-circle me-1"></i> Clear filters

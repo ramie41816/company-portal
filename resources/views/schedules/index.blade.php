@@ -1,15 +1,25 @@
 @extends('layouts.schedule')
 
 @section('schedule_content')
-    <div class="page-head mb-4">
-        <h2 class="mb-1">Schedules</h2>
-        <div class="sub">View and manage every active schedule in one place.</div>
+    <div
+        class="page-head d-flex flex-column flex-lg-row justify-content-between align-items-stretch align-items-lg-center gap-3 mb-4">
+        <div>
+            <h2 class="mb-1">Schedules</h2>
+            <div class="sub">View and manage every active schedule in one place.</div>
+        </div>
+        <div class="d-flex flex-column flex-sm-row align-items-center gap-2">
+            @if (auth()->user()->hasPermission('schedules.add'))
+                <a href="{{ route('schedules.create') }}" class="btn btn-primary btn-sm w-100 w-sm-auto text-nowrap">
+                    <i class="bi bi-plus-lg me-1"></i> New Schedule
+                </a>
+            @endif
+        </div>
     </div>
 
     <div class="card border-0 shadow-sm mb-4" style="background: var(--card); border-radius: 0.75rem;">
         <div class="card-body">
             <form action="{{ route('schedules.index') }}" method="GET" class="row g-3 align-items-end">
-                <div class="col-12 col-md-5">
+                <div class="col-12 col-md">
                     <label class="form-label small fw-semibold text-muted">Search keyword</label>
                     <div class="input-group">
                         <span class="input-group-text bg-transparent border-end-0"><i class="bi bi-search"></i></span>
@@ -17,17 +27,17 @@
                             placeholder="Schedule #, client, company, project...">
                     </div>
                 </div>
-                <div class="col-12 col-md-3">
+                <div class="col-6 col-md-3">
                     <label class="form-label small fw-semibold text-muted">From Date</label>
                     <input type="date" name="date_from" value="{{ $dateFrom ?? '' }}" class="form-control">
                 </div>
-                <div class="col-12 col-md-3">
+                <div class="col-6 col-md-3">
                     <label class="form-label small fw-semibold text-muted">To Date</label>
                     <input type="date" name="date_to" value="{{ $dateTo ?? '' }}" class="form-control">
                 </div>
-                <div class="col-12 col-md-1 d-grid">
-                    <button type="submit" class="btn btn-primary" title="Filter">
-                        <i class="bi bi-filter"></i> Filter
+                <div class="col-12 col-md-auto d-flex justify-content-end">
+                    <button type="submit" class="btn btn-primary btn-filter">
+                        <i class="bi bi-funnel"></i> Filter
                     </button>
                 </div>
             </form>

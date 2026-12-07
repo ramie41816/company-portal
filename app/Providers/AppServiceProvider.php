@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Blade;
 use App\Services\PermissionRegistry;
 use Illuminate\Support\Facades\Schema;
@@ -22,6 +23,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // The UI is Bootstrap; Laravel's default pagination markup is Tailwind
+        Paginator::defaultView('partials.pagination');
+        Paginator::defaultSimpleView('pagination::simple-bootstrap-5');
+
         Blade::directive('money', function ($expression) {
             return "<?php echo config('company.currency_symbol', '₱') . number_format((float)($expression), 2); ?>";
         });

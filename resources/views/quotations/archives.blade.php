@@ -10,7 +10,7 @@
     <div class="card border-0 shadow-sm mb-4" style="background: var(--card); border-radius: 0.75rem;">
         <div class="card-body">
             <form action="{{ route('quotations.archives') }}" method="GET" class="row g-3 align-items-end">
-                <div class="col-12 col-md-5">
+                <div class="col-12 col-md">
                     <label class="form-label small fw-semibold text-muted">Search archive</label>
                     <div class="input-group">
                         <span class="input-group-text bg-transparent border-end-0"><i class="bi bi-search"></i></span>
@@ -18,17 +18,17 @@
                             placeholder="Quote #, client, company, project...">
                     </div>
                 </div>
-                <div class="col-12 col-md-3">
+                <div class="col-6 col-md-3">
                     <label class="form-label small fw-semibold text-muted">From Date</label>
                     <input type="date" name="date_from" value="{{ $dateFrom ?? '' }}" class="form-control">
                 </div>
-                <div class="col-12 col-md-3">
+                <div class="col-6 col-md-3">
                     <label class="form-label small fw-semibold text-muted">To Date</label>
                     <input type="date" name="date_to" value="{{ $dateTo ?? '' }}" class="form-control">
                 </div>
-                <div class="col-12 col-md-1 d-grid">
-                    <button type="submit" class="btn btn-primary" title="Filter">
-                        <i class="bi bi-filter"></i> Filter
+                <div class="col-12 col-md-auto d-flex justify-content-end">
+                    <button type="submit" class="btn btn-primary btn-filter">
+                        <i class="bi bi-funnel"></i> Filter
                     </button>
                 </div>
             </form>
