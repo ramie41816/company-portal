@@ -7,25 +7,8 @@ import Swal from 'sweetalert2';
 // Import Bootstrap Icons stylesheet bundle
 import 'bootstrap-icons/font/bootstrap-icons.css';
 
-// Import Quill editor and make it globally available
-import Quill from 'quill';
-window.Quill = Quill;
-
-// Import FullCalendar and plugins
-import { Calendar } from '@fullcalendar/core';
-import dayGridPlugin from '@fullcalendar/daygrid';
-import timeGridPlugin from '@fullcalendar/timegrid';
-import interactionPlugin from '@fullcalendar/interaction';
-import listPlugin from '@fullcalendar/list';
-
-// Make FullCalendar globally available
-window.FullCalendar = {
-    Calendar,
-    dayGridPlugin,
-    timeGridPlugin,
-    interactionPlugin,
-    listPlugin
-};
+// Quill (resources/js/editor.js) and FullCalendar (resources/js/calendar.js) are
+// separate entries, loaded only by the pages that use them.
 
 // Function to update theme toggle icons based on current mode
 const setIcons = (theme) => {

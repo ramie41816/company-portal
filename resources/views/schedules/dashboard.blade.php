@@ -191,6 +191,7 @@
     </div>
 
     @push('scripts')
+        @vite('resources/js/calendar.js')
         <script>
             document.addEventListener('DOMContentLoaded', function() {
                 // 1. Map raw backend data and dynamically apply status colors
