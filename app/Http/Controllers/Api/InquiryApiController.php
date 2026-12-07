@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\InquiryStatus;
 use App\Http\Controllers\Controller;
 use App\Mail\InquiryConfirmationMail;
 use App\Models\Inquiry;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 
 class InquiryApiController extends Controller
@@ -26,10 +28,9 @@ class InquiryApiController extends Controller
         $phone = trim($validated['phone']);
         $email = !empty($validated['email']) ? strtolower(trim($validated['email'])) : null;
 
-        $forwardedIp = $request->header('X-Client-IP')
-            ?: explode(',', (string) $request->header('X-Forwarded-For'))[0];
-        $forwardedIp = trim((string) $forwardedIp);
-        $ipAddress = filter_var($forwardedIp, FILTER_VALIDATE_IP) ? $forwardedIp : $request->ip();
+        // Use the connection IP only. Client-supplied forwarding headers are spoofable;
+        // behind a proxy, configure trusted proxies so $request->ip() is the real client.
+        $ipAddress = $request->ip();
 
         $alreadySubmittedToday = Inquiry::query()
             ->whereDate('created_at', today())
@@ -63,21 +64,11 @@ class InquiryApiController extends Controller
                 'service_type' => $validated['service_type'],
                 'address' => $validated['address'],
                 'notes' => $validated['notes'] ?? null,
-                'status' => 'pending',
+                'status' => InquiryStatus::Pending->value,
                 'ip_address' => $ipAddress,
             ]);
 
             DB::commit();
-
-            if (!empty($inquiry->email)) {
-                Mail::to($inquiry->email)->send(new InquiryConfirmationMail($inquiry));
-            }
-
-            return response()->json([
-                'success' => true,
-                'message' => 'Inquiry created successfully.',
-                'data' => $inquiry,
-            ], 201);
         } catch (Exception $e) {
             DB::rollBack();
 
@@ -87,5 +78,24 @@ class InquiryApiController extends Controller
                 'error' => config('app.debug') ? $e->getMessage() : null,
             ], 500);
         }
+
+        // The inquiry is saved at this point. A mail failure must not turn it into an error,
+        // because the client would then retry and hit the duplicate guard.
+        if (!empty($inquiry->email)) {
+            try {
+                Mail::to($inquiry->email)->send(new InquiryConfirmationMail($inquiry));
+            } catch (Exception $e) {
+                Log::warning('Inquiry confirmation email failed.', [
+                    'inquiry_id' => $inquiry->id,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Inquiry created successfully.',
+            'data' => $inquiry,
+        ], 201);
     }
 }

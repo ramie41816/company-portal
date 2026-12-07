@@ -14,7 +14,6 @@ class User extends Authenticatable
     protected $fillable = [
         'email',
         'password',
-        'access_level',
         'status',
         'info_id',
     ];
@@ -41,6 +40,18 @@ class User extends Authenticatable
     public function roles()
     {
         return $this->belongsToMany(Role::class, 'role_user');
+    }
+
+    // Users holding the admin role
+    public function scopeAdmins($query)
+    {
+        return $query->whereHas('roles', fn ($q) => $q->where('name', 'admin'));
+    }
+
+    // Display name of the user's first role, for badges and the top bar
+    public function roleLabel(): string
+    {
+        return $this->roles->first()?->display_name ?? 'No Role';
     }
 
     // Check if user has a specific role

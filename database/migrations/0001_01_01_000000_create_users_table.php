@@ -2,57 +2,12 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-
-    private function seeder()
-    {
-        $adminRoleId = DB::table('roles')->insertGetId([
-            'name' => 'admin',
-            'display_name' => 'Administrator',
-            'description' => 'Has full unrestricted access to all system modules and permissions.',
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        DB::table('roles')->insert([
-            [
-                'name' => 'staff',
-                'display_name' => 'Staff',
-                'description' => 'Standard user access level for day-to-day tasks.',
-                'created_at' => now(),
-                'updated_at' => now(),
-            ],
-        ]);
-
-        $infoId = DB::table('user_infos')->insertGetId([
-            'first_name' => 'Admin',
-            'last_name' => 'User',
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        $userId = DB::table('users')->insertGetId([
-            'email' => 'admin@example.com',
-            'password' => Hash::make('password123'),
-            'access_level' => 'admin',
-            'status' => 'active',
-            'info_id' => $infoId,
-            'email_verified_at' => now(),
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        // Attach Admin role to admin user
-        DB::table('role_user')->insert([
-            'user_id' => $userId,
-            'role_id' => $adminRoleId,
-        ]);
-    }
+    // Initial roles and the admin account are created by database/seeders/DatabaseSeeder.php
+    // (php artisan db:seed), not here, so the schema can be rebuilt without fixed credentials.
 
     public function up(): void
     {
@@ -74,7 +29,7 @@ return new class extends Migration
             $table->string('email')->unique();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
-            $table->string('access_level')->default('staff');
+            // Access comes from roles (role_user), not a column on users
             $table->string('status')->default('inactive');
             $table->foreignId('info_id')->nullable()->constrained('user_infos')->nullOnDelete();
             $table->rememberToken();
@@ -129,9 +84,6 @@ return new class extends Migration
             $table->longText('payload');
             $table->integer('last_activity')->index();
         });
-
-        // Call Function Create Initial Users
-        $this->seeder();
     }
 
     public function down(): void

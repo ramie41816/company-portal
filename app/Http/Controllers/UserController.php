@@ -18,7 +18,8 @@ class UserController extends Controller
     {
         $search = $request->input('search');
         $status = $request->input('status');
-        $accessLevel = $request->input('access_level');
+        $role = $request->input('role');
+        $roles = Role::orderBy('display_name')->get(['name', 'display_name']);
 
         $users = User::query()
             ->with(['userInfo', 'roles'])
@@ -35,14 +36,12 @@ class UserController extends Controller
                 });
             })
             ->when($status, fn($q, $status) => $q->where('status', $status))
-            ->when($accessLevel, function ($q, $level) {
-                $q->whereHas('roles', fn($sub) => $sub->where('name', $level));
-            })
+            ->when($role, fn($q, $role) => $q->whereHas('roles', fn($sub) => $sub->where('name', $role)))
             ->latest()
             ->paginate(10)
             ->withQueryString();
 
-        return view('users.index', compact('users', 'search', 'status', 'accessLevel'));
+        return view('users.index', compact('users', 'search', 'status', 'role', 'roles'));
     }
 
     public function dashboard()
@@ -112,7 +111,6 @@ class UserController extends Controller
             $newUser = User::create([
                 'email' => $validated['email'],
                 'password' => Hash::make($tempPassword),
-                'access_level' => 'staff', // Fallback/compatibility column if kept in schema
                 'status' => $validated['status'],
                 'info_id' => $userInfo->id,
             ]);
@@ -215,7 +213,8 @@ class UserController extends Controller
     public function archives(Request $request)
     {
         $search = $request->input('search');
-        $accessLevel = $request->input('access_level');
+        $role = $request->input('role');
+        $roles = Role::orderBy('display_name')->get(['name', 'display_name']);
 
         $users = User::onlyTrashed()
             ->with(['userInfo', 'roles'])
@@ -230,14 +229,12 @@ class UserController extends Controller
                         });
                 });
             })
-            ->when($accessLevel, function ($q, $level) {
-                $q->whereHas('roles', fn($sub) => $sub->where('name', $level));
-            })
+            ->when($role, fn($q, $role) => $q->whereHas('roles', fn($sub) => $sub->where('name', $role)))
             ->latest()
             ->paginate(10)
             ->withQueryString();
 
-        return view('users.archives', compact('users', 'search', 'accessLevel'));
+        return view('users.archives', compact('users', 'search', 'role', 'roles'));
     }
 
     public function restore($id)
