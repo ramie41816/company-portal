@@ -119,6 +119,8 @@
             </div>
         </div>
     </div>
+
+    @include('partials.status-history', ['model' => $inquiry])
 @endsection
 
 @push('scripts')

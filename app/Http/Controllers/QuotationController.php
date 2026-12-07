@@ -189,7 +189,7 @@ class QuotationController extends Controller
             'reference_project' => ['nullable', 'string', 'max:255'],
             'other_info' => ['nullable', 'string'],
             'remarks' => ['nullable', 'string', 'max:1000'],
-            'status' => ['required', 'string', 'in:draft,pending,approved,rejected,emailed,ongoing,completed'],
+            'status' => ['required', 'string', 'in:draft,pending,approved,rejected,emailed,ongoing,completed,cancelled'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.description' => ['required', 'string', 'max:500'],
             'items.*.unit_price' => ['required', 'numeric', 'min:0'],

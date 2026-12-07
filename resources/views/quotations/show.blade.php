@@ -151,8 +151,8 @@
                         <tr>
                             <th style="width: 50px;">#</th>
                             <th>Description</th>
+                            <th class="text-center">Quantity</th>
                             <th class="text-end">Unit Price</th>
-                            <th class="text-end">Quantity</th>
                             <th class="text-end">Total</th>
                         </tr>
                     </thead>
@@ -253,4 +253,6 @@
 
         </div>
     </div>
+
+    @include('partials.status-history', ['model' => $quotation])
 @endsection

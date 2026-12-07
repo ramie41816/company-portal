@@ -30,11 +30,12 @@ return new class extends Migration
             $table->string('attention')->nullable();
 
             // Status, remarks, and audit trail
-            $table->string('status')->default('scheduled'); // e.g., scheduled, ongoing, completed, cancelled
+            // Allowed values live in App\Enums\ScheduleStatus (scheduled, ongoing, completed, cancelled)
+            $table->string('status', 20)->default('scheduled')->index();
             $table->text('remarks')->nullable();
             $table->string('status_modified_by')->nullable();
             $table->timestamp('status_modified_at')->nullable();
-            $table->string('created_by')->nullable();
+            $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
 
             // Financials
             $table->decimal('total', 15, 2)->default(0);

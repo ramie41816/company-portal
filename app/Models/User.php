@@ -14,7 +14,6 @@ class User extends Authenticatable
     protected $fillable = [
         'email',
         'password',
-        'access_level',
         'status',
         'info_id',
     ];
@@ -43,16 +42,28 @@ class User extends Authenticatable
         return $this->belongsToMany(Role::class, 'role_user');
     }
 
+    // Users holding the admin role
+    public function scopeAdmins($query)
+    {
+        return $query->whereHas('roles', fn ($q) => $q->where('name', 'admin'));
+    }
+
+    // Display name of the user's first role, for badges and the top bar
+    public function roleLabel(): string
+    {
+        return $this->roles->first()?->display_name ?? 'No Role';
+    }
+
     // Check if user has a specific role
     public function hasRole($roleName)
     {
         return $this->roles()->where('name', $roleName)->exists();
     }
 
-    // Check if user is super admin or ID 1
+    // Full access comes from the admin role only, never from a fixed user id
     public function isSuperAdmin()
     {
-        return $this->id === 1 || $this->hasRole('admin') || $this->hasRole('super admin');
+        return $this->roles()->whereIn('name', ['admin', 'super admin'])->exists();
     }
 
     public function isModuleAdmin($module)

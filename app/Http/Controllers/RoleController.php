@@ -44,7 +44,7 @@ class RoleController extends Controller
 
     public function edit(Role $role)
     {
-        if ($role->id === 1) {
+        if ($this->isProtected($role)) {
             return redirect()->route('roles.index')
                 ->with('error', 'The Super Admin role cannot be edited.');
         }
@@ -57,6 +57,11 @@ class RoleController extends Controller
 
     public function update(Request $request, Role $role)
     {
+        if ($this->isProtected($role)) {
+            return redirect()->route('roles.index')
+                ->with('error', 'The Super Admin role cannot be edited.');
+        }
+
         $validated = $request->validate([
             'display_name' => 'required|string|max:255|unique:roles,display_name,' . $role->id,
             'description' => 'nullable|string',
@@ -76,6 +81,10 @@ class RoleController extends Controller
 
     public function destroy(Role $role)
     {
+        if ($this->isProtected($role)) {
+            return back()->with('error', 'The Super Admin role cannot be deleted.');
+        }
+
         if ($role->users()->count() > 0) {
             return back()->with('error', 'Cannot delete role because it is assigned to active users.');
         }
@@ -84,5 +93,11 @@ class RoleController extends Controller
         $role->delete();
 
         return redirect()->route('roles.index')->with('success', 'Role deleted successfully.');
+    }
+
+    // The admin role always keeps full access, so it cannot be edited or deleted
+    private function isProtected(Role $role): bool
+    {
+        return in_array($role->name, ['admin', 'super admin'], true);
     }
 }

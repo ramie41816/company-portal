@@ -2,18 +2,22 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ScheduleStatus;
 use App\Models\Schedule;
-use App\Models\ScheduleItem;
-use App\Models\SchedulePersonnel;
-use App\Models\ScheduleExpense;
+use App\Services\ScheduleService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use App\Models\Quotation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\Rule;
 use App\Mail\CertificateOfCompletionMail;
 
 class ScheduleController extends Controller
 {
+    public function __construct(private ScheduleService $schedules)
+    {
+    }
+
     public function index(Request $request)
     {
         $search = $request->input('search');
@@ -26,11 +30,14 @@ class ScheduleController extends Controller
             $query->where('created_by', auth()->id());
         }
 
+        // The search conditions are grouped so the OR clauses cannot escape the created_by filter above
         $schedules = $query->when($search, function ($query, $search) {
-            $query->where('schedule_number', 'like', "%{$search}%")
-                ->orWhere('scheduled_to', 'like', "%{$search}%")
-                ->orWhere('client_company', 'like', "%{$search}%")
-                ->orWhere('reference_project', 'like', "%{$search}%");
+            $query->where(function ($q) use ($search) {
+                $q->where('schedule_number', 'like', "%{$search}%")
+                    ->orWhere('scheduled_to', 'like', "%{$search}%")
+                    ->orWhere('client_company', 'like', "%{$search}%")
+                    ->orWhere('reference_project', 'like', "%{$search}%");
+            });
         })
             ->when($dateFrom, fn($q, $date) => $q->whereDate('schedule_date', '>=', $date))
             ->when($dateTo, fn($q, $date) => $q->whereDate('schedule_date', '<=', $date))
@@ -153,7 +160,7 @@ class ScheduleController extends Controller
             'start_date'        => 'nullable|date',
             'end_date'          => 'nullable|date|after_or_equal:start_date',
             'reference_project' => 'nullable|string|max:255',
-            'status'            => 'required|string',
+            'status'            => ['required', Rule::enum(ScheduleStatus::class)],
             'remarks'           => 'nullable|string',
             'other_info'        => 'nullable|string',
             'items'             => 'required|array|min:1',
@@ -173,60 +180,7 @@ class ScheduleController extends Controller
             'expenses.*.notes'      => 'nullable|string',
         ]);
 
-        $validated['schedule_number'] = 'SCH-' . strtoupper(uniqid());
-        $validated['created_by'] = auth()->id();
-
-        $schedule = Schedule::create($validated);
-
-        $lastMainItem = null;
-        $grandTotal = 0;
-
-        foreach ($request->items as $itemData) {
-            $isSub = isset($itemData['is_sub']) && $itemData['is_sub'] == '1';
-            $unitPrice = (float) $itemData['unit_price'];
-            $quantity = (float) $itemData['quantity'];
-            $total = $unitPrice * $quantity;
-            $grandTotal += $total;
-
-            $scheduleItem = ScheduleItem::create([
-                'schedule_id' => $schedule->id,
-                'parent_id'   => $isSub ? optional($lastMainItem)->id : null,
-                'description' => $itemData['description'],
-                'unit_price'  => $unitPrice,
-                'quantity'    => $quantity,
-                'total'       => $total,
-            ]);
-
-            if (!$isSub) {
-                $lastMainItem = $scheduleItem;
-            }
-        }
-
-        $schedule->update(['total' => $grandTotal]);
-
-        if ($request->has('personnel')) {
-            foreach ($request->personnel as $personnelData) {
-                SchedulePersonnel::create([
-                    'schedule_id'      => $schedule->id,
-                    'name'             => $personnelData['name'],
-                    'payment'          => (float) $personnelData['payment'],
-                    'is_paid'          => isset($personnelData['is_paid']) && $personnelData['is_paid'] == '1',
-                    'role_in_schedule' => $personnelData['role_in_schedule'] ?? null,
-                    'notes'            => $personnelData['notes'] ?? null,
-                ]);
-            }
-        }
-
-        if ($request->has('expenses')) {
-            foreach ($request->expenses as $expenseData) {
-                ScheduleExpense::create([
-                    'schedule_id'  => $schedule->id,
-                    'expense_type' => $expenseData['expense_type'],
-                    'amount'       => (float) $expenseData['amount'],
-                    'notes'        => $expenseData['notes'] ?? null,
-                ]);
-            }
-        }
+        $schedule = $this->schedules->create($validated);
 
         return redirect()->route('schedules.show', $schedule)
             ->with('success', 'Schedule successfully created.');
@@ -273,7 +227,7 @@ class ScheduleController extends Controller
             'start_date'        => 'nullable|date',
             'end_date'          => 'nullable|date|after_or_equal:start_date',
             'reference_project' => 'nullable|string|max:255',
-            'status'            => 'required|string',
+            'status'            => ['required', Rule::enum(ScheduleStatus::class)],
             'remarks'           => 'nullable|string',
             'other_info'        => 'nullable|string',
             'items'             => 'required|array|min:1',
@@ -293,69 +247,9 @@ class ScheduleController extends Controller
             'expenses.*.notes'      => 'nullable|string',
         ]);
 
-        if ($schedule->quotation_id) {
-            Schedule::where('quotation_id', $schedule->quotation_id)
-                ->where('id', '!=', $schedule->id)
-                ->delete();
-        }
-
-        $schedule->update($validated);
-
-        $schedule->items()->delete();
-
-        $lastMainItem = null;
-        $grandTotal = 0;
-
-        foreach ($request->items as $itemData) {
-            $isSub = isset($itemData['is_sub']) && $itemData['is_sub'] == '1';
-            $unitPrice = (float) $itemData['unit_price'];
-            $quantity = (float) $itemData['quantity'];
-            $total = $unitPrice * $quantity;
-            $grandTotal += $total;
-
-            $scheduleItem = ScheduleItem::create([
-                'schedule_id' => $schedule->id,
-                'parent_id'   => $isSub ? optional($lastMainItem)->id : null,
-                'description' => $itemData['description'],
-                'unit_price'  => $unitPrice,
-                'quantity'    => $quantity,
-                'total'       => $total,
-            ]);
-
-            if (!$isSub) {
-                $lastMainItem = $scheduleItem;
-            }
-        }
-
-        $schedule->update(['total' => $grandTotal]);
-
-        $schedule->personnel()->delete();
-
-        if ($request->has('personnel')) {
-            foreach ($request->personnel as $personnelData) {
-                SchedulePersonnel::create([
-                    'schedule_id'      => $schedule->id,
-                    'name'             => $personnelData['name'],
-                    'payment'          => (float) $personnelData['payment'],
-                    'is_paid'          => isset($personnelData['is_paid']) && $personnelData['is_paid'] == '1',
-                    'role_in_schedule' => $personnelData['role_in_schedule'] ?? null,
-                    'notes'            => $personnelData['notes'] ?? null,
-                ]);
-            }
-        }
-
-        $schedule->expenses()->delete();
-
-        if ($request->has('expenses')) {
-            foreach ($request->expenses as $expenseData) {
-                ScheduleExpense::create([
-                    'schedule_id'  => $schedule->id,
-                    'expense_type' => $expenseData['expense_type'],
-                    'amount'       => (float) $expenseData['amount'],
-                    'notes'        => $expenseData['notes'] ?? null,
-                ]);
-            }
-        }
+        // Other schedules for the same quotation are no longer deleted here: store() now
+        // refuses a second schedule per quotation, so there are no siblings to clean up.
+        $this->schedules->update($schedule, $validated);
 
         return redirect()->route('schedules.show', $schedule)
             ->with('success', 'Schedule successfully updated.');
@@ -380,7 +274,9 @@ class ScheduleController extends Controller
             $query->where('created_by', auth()->id());
         }
 
-        $schedules = $query->when($search, fn($q, $s) => $q->where('schedule_number', 'like', "%{$s}%")->orWhere('scheduled_to', 'like', "%{$s}%"))
+        $schedules = $query->when($search, fn($q, $s) => $q->where(
+            fn($inner) => $inner->where('schedule_number', 'like', "%{$s}%")->orWhere('scheduled_to', 'like', "%{$s}%")
+        ))
             ->latest()
             ->paginate(10)
             ->withQueryString();
@@ -408,10 +304,7 @@ class ScheduleController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
-        $schedule->items()->delete();
-        $schedule->personnel()->delete();
-        $schedule->expenses()->delete();
-        $schedule->forceDelete();
+        $this->schedules->forceDelete($schedule);
         return redirect()->route('schedules.archives')->with('success', 'Schedule permanently deleted.');
     }
 

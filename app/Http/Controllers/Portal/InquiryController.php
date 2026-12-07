@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Portal;
 
+use App\Enums\InquiryStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Inquiry;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class InquiryController extends Controller
 {
@@ -60,7 +62,7 @@ class InquiryController extends Controller
     public function updateStatus(Request $request, Inquiry $inquiry)
     {
         $validated = $request->validate([
-            'status' => ['required', 'string', 'in:pending,facilitated,completed,cancelled'],
+            'status' => ['required', Rule::enum(InquiryStatus::class)],
         ]);
 
         $inquiry->update([

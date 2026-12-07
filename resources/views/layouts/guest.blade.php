@@ -25,13 +25,9 @@
     </script>
 
     @vite(['resources/scss/app.scss', 'resources/js/app.js'])
+    @include('partials.theme-vars')
 
     <style>
-        :root {
-            --brand: {{ config('company.primary_color') }};
-            --accent: {{ config('company.accent_color') }};
-        }
-
         .hero {
             background-image: linear-gradient(rgba(0, 0, 0, 0.65), rgba(0, 0, 0, 0.65)), url('{{ asset(config('company.login_bg')) }}');
         }

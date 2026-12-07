@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\ScheduleStatus;
+use App\Models\Concerns\HasStatusHistory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -9,7 +11,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Schedule extends Model
 {
-    use SoftDeletes;
+    use HasStatusHistory, SoftDeletes;
 
     protected $fillable = [
         'quotation_id',
@@ -47,21 +49,28 @@ class Schedule extends Model
     protected static function booted(): void
     {
         static::saved(function (Schedule $schedule) {
-            // Check if the schedule has an associated quotation
-            if ($schedule->quotation_id) {
-                $status = strtolower($schedule->status);
+            // Keep the linked quotation's status in step with the schedule.
+            // Saved through Eloquent so the quotation's status history records the change.
+            $quotation = $schedule->quotation;
 
-                if (in_array($status, ['completed', 'cancelled'])) {
-                    $schedule->quotation()->update([
-                        'status' => $status
-                    ]);
-                } else {
-                    $schedule->quotation()->update([
-                        'status' => 'ongoing'
-                    ]);
-                }
+            if (! $quotation) {
+                return;
+            }
+
+            $status = ScheduleStatus::tryFrom(strtolower((string) $schedule->status)) ?? ScheduleStatus::Scheduled;
+            $quotationStatus = $status->quotationStatus();
+
+            if ($quotation->status !== $quotationStatus) {
+                $quotation->status = $quotationStatus;
+                $quotation->status_modified_at = now();
+                $quotation->save();
             }
         });
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
     }
 
     public function quotation(): BelongsTo

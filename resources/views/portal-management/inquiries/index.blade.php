@@ -12,7 +12,7 @@
     <div class="card border-0 shadow-sm mb-4" style="background: var(--card); border-radius: 0.75rem;">
         <div class="card-body">
             <form action="{{ route('portal.inquiries.index') }}" method="GET" class="row g-3 align-items-end">
-                <div class="col-12 col-md-4">
+                <div class="col-12 col-md">
                     <label for="searchInput" class="form-label small fw-semibold text-muted">Search keyword</label>
                     <div class="input-group">
                         <span class="input-group-text bg-transparent border-end-0"><i class="bi bi-search"></i></span>
@@ -57,9 +57,9 @@
                     </select>
                 </div>
 
-                <div class="col-12 col-md-2 d-grid">
-                    <button type="submit" class="btn btn-primary">
-                        <i class="bi bi-filter"></i> Filter
+                <div class="col-12 col-md-auto d-flex justify-content-end">
+                    <button type="submit" class="btn btn-primary btn-filter">
+                        <i class="bi bi-funnel"></i> Filter
                     </button>
                 </div>
             </form>

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasStatusHistory;
 use App\Services\PortalService;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -10,7 +11,7 @@ use Illuminate\Support\Str;
 
 class Inquiry extends Model
 {
-    use HasFactory, SoftDeletes;
+    use HasFactory, HasStatusHistory, SoftDeletes;
 
     protected $fillable = [
         'reference_id',

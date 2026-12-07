@@ -12,12 +12,10 @@ class PasswordChangedMail extends Mailable
     use Queueable, SerializesModels;
 
     public $user;
-    public $plainPassword;
 
-    public function __construct(User $user, string $plainPassword)
+    public function __construct(User $user)
     {
         $this->user = $user;
-        $this->plainPassword = $plainPassword;
     }
 
     public function build()

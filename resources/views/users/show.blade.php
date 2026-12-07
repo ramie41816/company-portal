@@ -27,9 +27,8 @@
                     <h3 class="mb-1 fw-bold">{{ $user->userInfo?->full_name ?? 'Unnamed User' }}</h3>
                     <div class="text-muted mb-2 text-break"><i class="bi bi-envelope me-1"></i> {{ $user->email }}</div>
                     <div class="d-flex flex-wrap align-items-center gap-2">
-                        <span
-                            class="badge bg-{{ $user->access_level === 'admin' ? 'danger' : ($user->access_level === 'manager' ? 'warning text-dark' : 'secondary') }}">
-                            Role: {{ ucfirst($user->access_level) }}
+                        <span class="badge bg-{{ $user->hasRole('admin') ? 'danger' : 'secondary' }}">
+                            Role: {{ $user->roleLabel() }}
                         </span>
                         <span class="badge bg-{{ $user->status === 'active' ? 'success' : 'secondary' }}">
                             Status: {{ ucfirst($user->status) }}
@@ -76,8 +75,8 @@
                                 <li><strong>Email Address:</strong> <span
                                         class="text-muted text-break">{{ $user->email }}</span>
                                 </li>
-                                <li><strong>Access Control Level:</strong> <span
-                                        class="text-muted">{{ ucfirst($user->access_level) }}</span></li>
+                                <li><strong>Role:</strong> <span
+                                        class="text-muted">{{ $user->roleLabel() }}</span></li>
                                 <li><strong>Account Status:</strong> <span
                                         class="text-muted">{{ ucfirst($user->status) }}</span></li>
                                 <li><strong>Linked Profile ID:</strong> <span
