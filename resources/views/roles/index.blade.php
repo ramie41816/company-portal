@@ -32,11 +32,11 @@
                             <td class="text-muted">{{ $role->description ?? '—' }}</td>
                             <td><span class="badge bg-secondary">{{ $role->users_count }} users</span></td>
                             <td><span
-                                    class="badge bg-info text-dark">{{ $role->id == 1 ? 'All' : $role->permissions_count }}
+                                    class="badge bg-info text-dark">{{ in_array($role->name, ['admin', 'super admin'], true) ? 'All' : $role->permissions_count }}
                                     permissions</span></td>
                             <td class="text-end">
                                 <div class="gap-2">
-                                    @if ($role->id !== 1)
+                                    @if (!in_array($role->name, ['admin', 'super admin'], true))
                                         <a href="{{ route('roles.edit', $role->id) }}"
                                             class="btn btn-sm btn-outline-warning" title="Edit Role">
                                             <i class="bi bi-pencil"></i>

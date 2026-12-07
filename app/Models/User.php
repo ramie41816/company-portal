@@ -60,10 +60,10 @@ class User extends Authenticatable
         return $this->roles()->where('name', $roleName)->exists();
     }
 
-    // Check if user is super admin or ID 1
+    // Full access comes from the admin role only, never from a fixed user id
     public function isSuperAdmin()
     {
-        return $this->id === 1 || $this->hasRole('admin') || $this->hasRole('super admin');
+        return $this->roles()->whereIn('name', ['admin', 'super admin'])->exists();
     }
 
     public function isModuleAdmin($module)
