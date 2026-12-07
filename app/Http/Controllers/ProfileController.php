@@ -88,15 +88,9 @@ class ProfileController extends Controller
             'password' => Hash::make($validated['password']),
         ]);
 
-        // Get the Authenticated User Details
+        // Notify the user without including the password in the email
         $user = auth()->user();
-        // Get the Authenticated Email
-        $email = $user->email;
-        // Get the Validated New Password
-        $password = $validated['password'];
-
-        // Send branded temporary password email
-        Mail::to($email)->send(new PasswordChangedMail($user, $password));
+        Mail::to($user->email)->send(new PasswordChangedMail($user));
 
         return back()->with('success', 'Password changed successfully.');
     }

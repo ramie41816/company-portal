@@ -8,7 +8,6 @@
                 'email' => 'sample@example.com',
                 'userInfo' => (object) ['first_name' => 'Sample'],
             ];
-        $plainPassword = $plainPassword ?? 'NewPass123!';
     endif;
 @endphp
 
@@ -150,25 +149,7 @@
 
                 <p>Your password for <strong>{{ config('company.app_name', 'Company Portal') }}</strong> has been
                     successfully updated.</p>
-                <p>For your records and safekeeping, your new account credentials are provided below:</p>
-
-                <!-- Password Box -->
-                <div class="password-box">
-                    <table border="0" cellpadding="0" cellspacing="0" width="100%">
-                        <tr>
-                            <td align="center">
-                                <span
-                                    style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: #64748b; font-weight: 700; display: block; margin-bottom: 6px;">
-                                    Your New Password
-                                </span>
-                                <span
-                                    style="font-family: 'Courier New', Courier, monospace; font-size: 20px; font-weight: bold; color: #0f3460; letter-spacing: 1px;">
-                                    {{ $plainPassword }}
-                                </span>
-                            </td>
-                        </tr>
-                    </table>
-                </div>
+                <p>For your security, your password is not included in this email. Use your new password to sign in.</p>
 
                 <!-- Action Button -->
                 <div class="btn-container">

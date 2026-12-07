@@ -7,6 +7,7 @@ use App\Mail\PasswordChangedMail;
 use App\Models\User;
 use App\Rules\ValidTurnstileToken;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
@@ -50,19 +51,30 @@ class ResetPasswordController extends Controller
                     ->withErrors(['email' => 'This password reset token is invalid or has expired.']);
             }
 
+            // Reject tokens older than the configured expiry window
+            $expiresAt = Carbon::parse($record->created_at)
+                ->addMinutes((int) config('auth.passwords.users.expire', 60));
+
+            if (now()->greaterThan($expiresAt)) {
+                DB::table('password_reset_tokens')->where('email', $request->email)->delete();
+
+                return back()->withInput($request->only('email'))
+                    ->withErrors(['email' => 'This password reset token is invalid or has expired.']);
+            }
+
             $user = User::where('email', $request->email)->first();
-            $plainPassword = $request->password;
 
             $user->forceFill([
-                'password' => Hash::make($plainPassword),
+                'password' => Hash::make($request->password),
                 'remember_token' => Str::random(60),
             ])->save();
 
             DB::table('password_reset_tokens')->where('email', $request->email)->delete();
 
-            Mail::to($user->email)->send(new PasswordChangedMail($user, $plainPassword));
+            // Notify the user without including the new password in the email
+            Mail::to($user->email)->send(new PasswordChangedMail($user));
 
-            return redirect()->route('login')->with('success', 'Your password has been successfully reset! Check your email for your new credentials.');
+            return redirect()->route('login')->with('success', 'Your password has been successfully reset. You can now sign in with your new password.');
         } catch (\Exception $e) {
             return back()
                 ->withInput($request->only('email'))
