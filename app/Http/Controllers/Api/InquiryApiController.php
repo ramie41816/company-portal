@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Enums\InquiryStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\EnsureApiKeyIsValid;
 use App\Mail\InquiryConfirmationMail;
 use App\Models\Inquiry;
 use Exception;
@@ -28,9 +29,8 @@ class InquiryApiController extends Controller
         $phone = trim($validated['phone']);
         $email = !empty($validated['email']) ? strtolower(trim($validated['email'])) : null;
 
-        // Use the connection IP only. Client-supplied forwarding headers are spoofable;
-        // behind a proxy, configure trusted proxies so $request->ip() is the real client.
-        $ipAddress = $request->ip();
+        // The visitor's IP, not the client website's server IP (which every visitor shares)
+        $ipAddress = EnsureApiKeyIsValid::clientIp($request);
 
         $alreadySubmittedToday = Inquiry::query()
             ->whereDate('created_at', today())
@@ -95,7 +95,8 @@ class InquiryApiController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Inquiry created successfully.',
-            'data' => $inquiry,
+            // Only what the website needs; the stored IP and internal fields stay private
+            'data' => $inquiry->only(['reference_id', 'status', 'created_at']),
         ], 201);
     }
 }
